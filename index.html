@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manage Subscription</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --brand:       #FE7101;
+      --brand-light: #fff4ec;
+      --brand-dark:  #d45e00;
+      --text:        #111827;
+      --muted:       #6b7280;
+      --border:      #e5e7eb;
+      --bg-field:    #f9fafb;
+      --error:       #dc2626;
+      --radius:      10px;
+    }
+
+    html, body {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      color: var(--text);
+      background: transparent;
+    }
+
+    .wrap { max-width: 520px; margin: 0 auto; padding: 28px 22px 40px; }
+
+    .header { margin-bottom: 26px; }
+    .header h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+    .header p  { font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+
+    .field { margin-bottom: 18px; }
+
+    label {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+    .req { color: var(--brand); }
+
+    .hint {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--brand-light);
+      border-left: 3px solid var(--brand);
+      border-radius: 0 6px 6px 0;
+      padding: 7px 10px;
+      margin-bottom: 8px;
+      line-height: 1.45;
+    }
+    .hint svg { flex-shrink: 0; margin-top: 1px; }
+
+    input, select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-field);
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      transition: border-color .16s, box-shadow .16s, background .16s;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    input::placeholder { color: #b0b8c1; }
+    input:focus, select:focus {
+      border-color: var(--brand);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(254,113,1,.11);
+    }
+    input.invalid, select.invalid {
+      border-color: var(--error);
+      background: #fff5f5;
+    }
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 16px;
+      padding-right: 38px;
+      cursor: pointer;
+    }
+
+    .field-error {
+      font-size: 12px;
+      color: var(--error);
+      margin-top: 5px;
+      display: none;
+      align-items: center;
+      gap: 4px;
+    }
+    .field-error.show { display: flex; }
+
+    .pause-block {
+      overflow: hidden;
+      max-height: 0;
+      opacity: 0;
+      transition: max-height .32s ease, opacity .28s ease;
+      margin-bottom: 0;
+    }
+    .pause-block.visible { max-height: 160px; opacity: 1; margin-bottom: 18px; }
+
+    .divider { height: 1px; background: var(--border); margin: 22px 0; }
+
+    .btn-submit {
+      width: 100%;
+      padding: 12px 20px;
+      background: var(--brand);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background .16s, transform .1s, box-shadow .16s;
+    }
+    .btn-submit:hover  { background: var(--brand-dark); box-shadow: 0 4px 14px rgba(254,113,1,.32); }
+    .btn-submit:active { transform: scale(.98); }
+    .btn-submit:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2.5px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .65s linear infinite;
+      display: none;
+    }
+    .btn-submit.loading .btn-label { display: none; }
+    .btn-submit.loading .spinner   { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .status-card {
+      display: none;
+      text-align: center;
+      padding: 40px 20px;
+      animation: fadeUp .36s ease both;
+    }
+    .status-card.show { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .status-icon {
+      width: 58px; height: 58px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 16px;
+    }
+    .status-card.success .status-icon { background: #f0fdf4; }
+    .status-card.fail    .status-icon { background: #fef2f2; }
+    .status-card h2 { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+    .status-card p  { font-size: 13.5px; color: var(--muted); line-height: 1.55; max-width: 340px; margin: 0 auto; }
+
+    .btn-reset {
+      margin-top: 20px;
+      background: none;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      padding: 9px 22px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color .15s, color .15s;
+    }
+    .btn-reset:hover { border-color: var(--brand); color: var(--brand); }
+
+    @media (max-width: 440px) {
+      .wrap { padding: 20px 14px 32px; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <h1 id="t-title"></h1>
+    <p  id="t-subtitle"></p>
+  </div>
+
+  <form id="subForm" novalidate>
+
+    <!-- Order Number -->
+    <div class="field">
+      <label for="orderNumber"><span id="t-order-label"></span> <span class="req">*</span></label>
+      <div class="hint">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FE7101" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+        </svg>
+        <span id="t-order-hint"></span>
+      </div>
+      <input type="text" id="orderNumber" name="orderNumber" placeholder="#1042" autocomplete="off" />
+      <div class="field-error" id="err-order">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span id="t-err-order"></span>
+      </div>
+    </div>
+
+    <!-- Email -->
+    <div class="field">
+      <label for="email"><span id="t-email-label"></span> <span class="req">*</span></label>
+      <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" />
+      <div class="field-error" id="err-email">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span id="t-err-email"></span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Action -->
+    <div class="field">
+      <label for="action"><span id="t-action-label"></span> <span class="req">*</span></label>
+      <select id="action" name="action">
+        <option value="" disabled selected id="t-action-placeholder"></option>
+        <option value="Pause" id="t-action-pause"></option>
+        <option value="Cancel" id="t-action-cancel"></option>
+      </select>
+      <div class="field-error" id="err-action">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span id="t-err-action"></span>
+      </div>
+    </div>
+
+    <!-- Pause duration (conditional) -->
+    <div class="pause-block" id="pauseBlock">
+      <div class="field">
+        <label for="pauseDuration"><span id="t-pause-label"></span> <span class="req">*</span></label>
+        <select id="pauseDuration" name="pauseDuration">
+          <option value="" disabled selected id="t-pause-placeholder"></option>
+          <option value="2 weeks"  id="t-dur-2w"></option>
+          <option value="1 month"  id="t-dur-1m"></option>
+          <option value="2 months" id="t-dur-2m"></option>
+          <option value="3 months" id="t-dur-3m"></option>
+          <option value="Other"    id="t-dur-other"></option>
+        </select>
+        <div class="field-error" id="err-pause">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span id="t-err-pause"></span>
+        </div>
+      </div>
+    </div>
+
+    <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off" />
+    <input type="hidden" name="language" id="hiddenLang" />
+
+    <button type="submit" class="btn-submit" id="submitBtn">
+      <span class="btn-label" id="t-submit"></span>
+      <div class="spinner"></div>
+    </button>
+
+  </form>
+
+  <!-- Success -->
+  <div class="status-card success" id="successCard">
+    <div class="status-icon">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    </div>
+    <h2 id="t-success-title"></h2>
+    <p id="t-success-body"></p>
+    <button class="btn-reset" id="backBtn"></button>
+  </div>
+
+  <!-- Error -->
+  <div class="status-card fail" id="errorCard">
+    <div class="status-icon">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+    </div>
+    <h2 id="t-error-title"></h2>
+    <p  id="t-error-body"></p>
+    <button class="btn-reset" id="retryBtn"></button>
+  </div>
+
+</div>
+
+<script>
+  // ─────────────────────────────────────────────
+  // Formspree endpoint
+  // ─────────────────────────────────────────────
+  const ENDPOINT = 'https://formspree.io/f/xeepgzjv';
+
+  // ─────────────────────────────────────────────
+  // Translations
+  // Add or edit languages here.
+  // Embed URLs:
+  //   ?lang=en  →  English  (default)
+  //   ?lang=de  →  German
+  //   ?lang=no  →  Norwegian
+  //   ?lang=sv  →  Swedish
+  // ─────────────────────────────────────────────
+  const i18n = {
+    en: {
+      title:            'Manage your subscription',
+      subtitle:         'Fill in the form and our team will process your request shortly.',
+      orderLabel:       'Order number',
+      orderHint:        'You can find your order number in your order confirmation email — it looks like #1042.',
+      errOrder:         'Please enter your order number.',
+      emailLabel:       'Email address',
+      errEmail:         'Please enter a valid email address.',
+      actionLabel:      'What would you like to do?',
+      actionPlaceholder:'Select an option…',
+      actionPause:      'Pause my subscription',
+      actionCancel:     'Cancel my subscription',
+      errAction:        'Please select an option.',
+      pauseLabel:       'Pause for how long?',
+      pausePlaceholder: 'Select a duration…',
+      dur2w:            '2 weeks',
+      dur1m:            '1 month',
+      dur2m:            '2 months',
+      dur3m:            '3 months',
+      durOther:         'Other – I\'ll explain in a follow-up',
+      errPause:         'Please select how long you\'d like to pause.',
+      submit:           'Submit request',
+      successTitle:     'Request received!',
+      successBody:      'We\'ve got your request and will process it shortly. A confirmation will be sent to',
+      backBtn:          'Submit another request',
+      errorTitle:       'Something went wrong',
+      errorBody:        'We couldn\'t send your request. Please try again.',
+      retryBtn:         'Try again',
+    },
+    de: {
+      title:            'Abonnement verwalten',
+      subtitle:         'Füllen Sie das Formular aus und wir bearbeiten Ihre Anfrage so schnell wie möglich.',
+      orderLabel:       'Bestellnummer',
+      orderHint:        'Ihre Bestellnummer finden Sie in Ihrer Bestellbestätigungs-E-Mail – sie sieht aus wie #1042.',
+      errOrder:         'Bitte geben Sie Ihre Bestellnummer ein.',
+      emailLabel:       'E-Mail-Adresse',
+      errEmail:         'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
+      actionLabel:      'Was möchten Sie tun?',
+      actionPlaceholder:'Option auswählen…',
+      actionPause:      'Abonnement pausieren',
+      actionCancel:     'Abonnement kündigen',
+      errAction:        'Bitte wählen Sie eine Option.',
+      pauseLabel:       'Wie lange pausieren?',
+      pausePlaceholder: 'Dauer auswählen…',
+      dur2w:            '2 Wochen',
+      dur1m:            '1 Monat',
+      dur2m:            '2 Monate',
+      dur3m:            '3 Monate',
+      durOther:         'Andere – ich erkläre es in einer Nachricht',
+      errPause:         'Bitte wählen Sie eine Pausendauer.',
+      submit:           'Anfrage absenden',
+      successTitle:     'Anfrage erhalten!',
+      successBody:      'Wir haben Ihre Anfrage erhalten und werden sie in Kürze bearbeiten. Eine Bestätigung wird gesendet an',
+      backBtn:          'Weitere Anfrage senden',
+      errorTitle:       'Etwas ist schiefgelaufen',
+      errorBody:        'Ihre Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.',
+      retryBtn:         'Erneut versuchen',
+    },
+    no: {
+      title:            'Administrer abonnementet ditt',
+      subtitle:         'Fyll ut skjemaet, så behandler vi forespørselen din så snart som mulig.',
+      orderLabel:       'Ordrenummer',
+      orderHint:        'Du finner ordrenummeret ditt i ordrebekreftelses-e-posten – det ser ut som #1042.',
+      errOrder:         'Vennligst oppgi ordrenummeret ditt.',
+      emailLabel:       'E-postadresse',
+      errEmail:         'Vennligst oppgi en gyldig e-postadresse.',
+      actionLabel:      'Hva ønsker du å gjøre?',
+      actionPlaceholder:'Velg et alternativ…',
+      actionPause:      'Sett abonnementet på pause',
+      actionCancel:     'Avslutt abonnementet',
+      errAction:        'Vennligst velg et alternativ.',
+      pauseLabel:       'Hvor lenge ønsker du pause?',
+      pausePlaceholder: 'Velg varighet…',
+      dur2w:            '2 uker',
+      dur1m:            '1 måned',
+      dur2m:            '2 måneder',
+      dur3m:            '3 måneder',
+      durOther:         'Annet – jeg forklarer i en oppfølging',
+      errPause:         'Vennligst velg hvor lenge du ønsker pause.',
+      submit:           'Send forespørsel',
+      successTitle:     'Forespørsel mottatt!',
+      successBody:      'Vi har mottatt forespørselen din og behandler den snart. En bekreftelse sendes til',
+      backBtn:          'Send en ny forespørsel',
+      errorTitle:       'Noe gikk galt',
+      errorBody:        'Vi kunne ikke sende forespørselen din. Vennligst prøv igjen.',
+      retryBtn:         'Prøv igjen',
+    },
+    sv: {
+      title:            'Hantera ditt abonnemang',
+      subtitle:         'Fyll i formuläret så behandlar vi din förfrågan så snart som möjligt.',
+      orderLabel:       'Ordernummer',
+      orderHint:        'Du hittar ditt ordernummer i din orderbekräftelse via e-post – det ser ut som #1042.',
+      errOrder:         'Ange ditt ordernummer.',
+      emailLabel:       'E-postadress',
+      errEmail:         'Ange en giltig e-postadress.',
+      actionLabel:      'Vad vill du göra?',
+      actionPlaceholder:'Välj ett alternativ…',
+      actionPause:      'Pausa mitt abonnemang',
+      actionCancel:     'Avsluta mitt abonnemang',
+      errAction:        'Välj ett alternativ.',
+      pauseLabel:       'Hur länge vill du pausa?',
+      pausePlaceholder: 'Välj varaktighet…',
+      dur2w:            '2 veckor',
+      dur1m:            '1 månad',
+      dur2m:            '2 månader',
+      dur3m:            '3 månader',
+      durOther:         'Annat – jag förklarar i ett meddelande',
+      errPause:         'Välj hur länge du vill pausa.',
+      submit:           'Skicka förfrågan',
+      successTitle:     'Förfrågan mottagen!',
+      successBody:      'Vi har tagit emot din förfrågan och behandlar den snart. En bekräftelse skickas till',
+      backBtn:          'Skicka en ny förfrågan',
+      errorTitle:       'Något gick fel',
+      errorBody:        'Vi kunde inte skicka din förfrågan. Försök igen.',
+      retryBtn:         'Försök igen',
+    },
+  };
+
+  // ─────────────────────────────────────────────
+  // Detect language from ?lang= param, fallback to 'en'
+  // ─────────────────────────────────────────────
+  const lang = new URLSearchParams(window.location.search).get('lang') || 'en';
+  const t = i18n[lang] || i18n['en'];
+
+  // Set html lang attribute
+  document.documentElement.lang = lang;
+
+  // Apply all translations
+  document.getElementById('t-title').textContent             = t.title;
+  document.getElementById('t-subtitle').textContent          = t.subtitle;
+  document.getElementById('t-order-label').textContent       = t.orderLabel;
+  document.getElementById('t-order-hint').textContent        = t.orderHint;
+  document.getElementById('t-err-order').textContent         = t.errOrder;
+  document.getElementById('t-email-label').textContent       = t.emailLabel;
+  document.getElementById('t-err-email').textContent         = t.errEmail;
+  document.getElementById('t-action-label').textContent      = t.actionLabel;
+  document.getElementById('t-action-placeholder').textContent= t.actionPlaceholder;
+  document.getElementById('t-action-pause').textContent      = t.actionPause;
+  document.getElementById('t-action-cancel').textContent     = t.actionCancel;
+  document.getElementById('t-err-action').textContent        = t.errAction;
+  document.getElementById('t-pause-label').textContent       = t.pauseLabel;
+  document.getElementById('t-pause-placeholder').textContent = t.pausePlaceholder;
+  document.getElementById('t-dur-2w').textContent            = t.dur2w;
+  document.getElementById('t-dur-1m').textContent            = t.dur1m;
+  document.getElementById('t-dur-2m').textContent            = t.dur2m;
+  document.getElementById('t-dur-3m').textContent            = t.dur3m;
+  document.getElementById('t-dur-other').textContent         = t.durOther;
+  document.getElementById('t-err-pause').textContent         = t.errPause;
+  document.getElementById('t-submit').textContent            = t.submit;
+  document.getElementById('t-success-title').textContent     = t.successTitle;
+  document.getElementById('t-error-title').textContent       = t.errorTitle;
+  document.getElementById('t-error-body').textContent        = t.errorBody;
+  document.getElementById('backBtn').textContent             = t.backBtn;
+  document.getElementById('retryBtn').textContent            = t.retryBtn;
+  document.getElementById('hiddenLang').value                = lang.toUpperCase();
+
+  // ─────────────────────────────────────────────
+  // Form logic
+  // ─────────────────────────────────────────────
+  const form       = document.getElementById('subForm');
+  const actionSel  = document.getElementById('action');
+  const pauseBlock = document.getElementById('pauseBlock');
+  const pauseDur   = document.getElementById('pauseDuration');
+  const submitBtn  = document.getElementById('submitBtn');
+
+  actionSel.addEventListener('change', () => {
+    const isPause = actionSel.value === 'Pause';
+    pauseBlock.classList.toggle('visible', isPause);
+    if (!isPause) { pauseDur.value = ''; setErr('pauseDuration','err-pause',false); }
+    setErr('action','err-action',false);
+  });
+
+  function setErr(fieldId, errId, show) {
+    document.getElementById(fieldId).classList.toggle('invalid', show);
+    document.getElementById(errId).classList.toggle('show', show);
+  }
+
+  [['orderNumber','err-order'],['email','err-email'],
+   ['action','err-action'],['pauseDuration','err-pause']].forEach(([f,e]) => {
+    document.getElementById(f).addEventListener('change', () => setErr(f,e,false));
+    document.getElementById(f).addEventListener('input',  () => setErr(f,e,false));
+  });
+
+  function validate() {
+    let ok = true;
+    if (!document.getElementById('orderNumber').value.trim()) { setErr('orderNumber','err-order',true); ok=false; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(document.getElementById('email').value.trim())) { setErr('email','err-email',true); ok=false; }
+    if (!actionSel.value) { setErr('action','err-action',true); ok=false; }
+    if (actionSel.value === 'Pause' && !pauseDur.value) { setErr('pauseDuration','err-pause',true); ok=false; }
+    return ok;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!validate()) return;
+
+    const emailVal = document.getElementById('email').value.trim();
+    const orderVal = document.getElementById('orderNumber').value.trim();
+
+    // Build success message with email
+    document.getElementById('t-success-body').textContent = t.successBody + ' ' + emailVal + '.';
+
+    submitBtn.disabled = true;
+    submitBtn.classList.add('loading');
+
+    const payload = {
+      orderNumber:   orderVal,
+      email:         emailVal,
+      language:      lang.toUpperCase(),
+      action:        actionSel.value,
+      pauseDuration: actionSel.value === 'Pause' ? pauseDur.value : 'N/A',
+      _replyto:      emailVal,
+      _subject:      '[Subscription ' + actionSel.value + '] Order ' + orderVal + ' [' + lang.toUpperCase() + ']',
+    };
+
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error();
+      form.style.display = 'none';
+      document.getElementById('successCard').classList.add('show');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      form.style.display = 'none';
+      document.getElementById('errorCard').classList.add('show');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.classList.remove('loading');
+    }
+  });
+
+  function resetForm() {
+    form.reset();
+    pauseBlock.classList.remove('visible');
+    ['orderNumber','email','action','pauseDuration'].forEach(f => document.getElementById(f).classList.remove('invalid'));
+    ['err-order','err-email','err-action','err-pause'].forEach(e => document.getElementById(e).classList.remove('show'));
+    form.style.display = '';
+    document.getElementById('successCard').classList.remove('show');
+    document.getElementById('errorCard').classList.remove('show');
+  }
+  document.getElementById('backBtn').addEventListener('click', resetForm);
+  document.getElementById('retryBtn').addEventListener('click', resetForm);
+</script>
+</body>
+</html>
